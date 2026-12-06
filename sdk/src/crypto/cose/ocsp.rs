@@ -493,10 +493,11 @@ fn check_stapled_ocsp_response(
     let signing_cert_chain = ocsp_signing_chain(&signing_cert_chain, ctp);
 
     let mut current_validation_log = StatusTracker::default();
-    let Ok(ocsp_data) = OcspResponse::from_der_checked(
+    let Ok(ocsp_data) = OcspResponse::from_der_checked_at(
         ocsp_response_der,
         &signing_cert_chain,
         signing_time,
+        validation_now(ctp),
         &mut current_validation_log,
     ) else {
         return Ok(OcspResponse::default());
@@ -625,6 +626,12 @@ fn delegated_response_authorized(
 /// solely by [`CertificateTrustPolicy::check_certificate_trust`].
 ///
 /// [§14.5, X.509 Certificates]: https://spec.c2pa.org/specifications/specifications/2.3/specs/C2PA_Specification.html#x509_certificates
+/// The time an OCSP response is judged current against: the trust policy's
+/// time of validation, or now.
+fn validation_now(ctp: &CertificateTrustPolicy) -> DateTime<Utc> {
+    DateTime::from_timestamp(ctp.validation_time_or_now(), 0).unwrap_or_default()
+}
+
 fn extend_ocsp_cert_chain(ocsp_certs: &[Vec<u8>], signing_cert_chain: &[Vec<u8>]) -> Vec<Vec<u8>> {
     if let ([responder_der], [_, issuer_der, ..]) = (ocsp_certs, signing_cert_chain) {
         if let (Ok((_, responder)), Ok((_, issuer))) = (
@@ -802,10 +809,11 @@ fn validate_fetched_ocsp(
     // response while leaving that success code behind.
     let mut current_validation_log = StatusTracker::default();
 
-    let ocsp_data = match OcspResponse::from_der_checked(
+    let ocsp_data = match OcspResponse::from_der_checked_at(
         ocsp_response_der,
         subject_chain,
         signing_time,
+        validation_now(ctp),
         &mut current_validation_log,
     ) {
         Ok(data) => data,

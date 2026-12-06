@@ -366,7 +366,12 @@ impl ValidationResults {
                 results.add_status(status);
             }
         }
-        results.validation_time = Some(Utc::now().to_rfc3339());
+        results.validation_time = Some(match store.validation_time() {
+            Some(t) => chrono::DateTime::from_timestamp(t, 0)
+                .unwrap_or_default()
+                .to_rfc3339(),
+            None => Utc::now().to_rfc3339(),
+        });
         results
     }
 

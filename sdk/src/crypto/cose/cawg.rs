@@ -314,7 +314,7 @@ impl Verifier<'_> {
 
             let acceptable = interim_certificate_is_acceptable(
                 &certificates[0],
-                Utc::now(),
+                DateTime::from_timestamp(policy.validation_time_or_now(), 0).unwrap_or_default(),
                 timestamp,
                 &effective_policy,
             );

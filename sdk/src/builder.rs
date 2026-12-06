@@ -1572,6 +1572,14 @@ impl Builder {
 
     // Convert a Manifest into a Claim
     fn to_claim(&self) -> Result<Claim> {
+        // A fixed time of validation is for reproducing a validation, never for
+        // making a new manifest: it could accept an ingredient that fails now.
+        if self.context.settings().verify.validation_time.is_some() {
+            return Err(Error::BadParam(
+                "verify.validation_time applies to validation only; unset it to sign".to_string(),
+            ));
+        }
+
         // utility function to add created or gathered assertions
         fn add_assertion(
             claim: &mut Claim,
